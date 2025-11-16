@@ -3,23 +3,21 @@
 import { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { useRouter, useParams } from "next/navigation";
-import { store, playSong } from "../../../store"; // (Ruta: subir 3 niveles)
+import { store, playSong } from "../../../store"; 
 import Link from "next/link";
+import { FaPlay, FaTrash } from "react-icons/fa";
 
 export default function PlaylistDetailPage() {
   const dispatch = useDispatch();
-  const router = useRouter();
   const params = useParams();
   const playlistId = params.id;
 
   const [playlistInfo, setPlaylistInfo] = useState(null);
   const [songs, setSongs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   const { token } = useSelector((state) => state.auth);
 
-  // (Cargar detalles - Sin cambios)
   const fetchPlaylistDetails = async () => {
     if (token && playlistId) {
       try {
@@ -27,113 +25,87 @@ export default function PlaylistDetailPage() {
         const res = await fetch(`http://localhost:8000/api/playlists/${playlistId}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || "No se pudo cargar la playlist");
+        if (res.ok) {
+            setPlaylistInfo(data.playlist);
+            setSongs(data.songs);
         }
-
-        setPlaylistInfo(data.playlist);
-        setSongs(data.songs);
-        setError(null);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
+      } catch (err) {} finally { setLoading(false); }
     }
   };
 
-  useEffect(() => {
-    fetchPlaylistDetails();
-  }, [token, playlistId]);
+  useEffect(() => { fetchPlaylistDetails(); }, [token, playlistId]);
 
-  // (Reproducir - Sin cambios)
-  const handlePlay = (song) => {
-    dispatch(playSong(song));
-  };
+  const handlePlay = (song) => dispatch(playSong(song));
 
-  // (Quitar canción - Sin cambios)
   const handleRemoveFromPlaylist = async (songId) => {
-    if (!window.confirm("¿Seguro que quieres quitar esta canción de la playlist?")) {
-      return;
-    }
-
+    if (!confirm("¿Quitar canción?")) return;
     try {
-      const res = await fetch(`http://localhost:8000/api/playlists/${playlistId}/songs/${songId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+      await fetch(`http://localhost:8000/api/playlists/${playlistId}/songs/${songId}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${token}` },
       });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Error al quitar la canción");
-      }
-
       fetchPlaylistDetails(); 
-
-    } catch (err) {
-      alert(err.message);
-    }
+    } catch (err) { alert(err.message); }
   };
 
-  // (Renderizado - Estados de carga)
-  if (loading) {
-    return <p>Cargando playlist...</p>;
-  }
+  if (loading) return <p style={{color:'white', padding:'20px'}}>Cargando...</p>;
 
-  if (error) {
-    return (
-      <div>
-        <p style={{ color: 'red' }}>Error: {error}</p>
-        <Link href="/playlists">Volver a mis playlists</Link>
-      </div>
-    );
-  }
-
-  // (Renderizado principal)
   return (
     <div>
-      <Link href="/playlists">{"<"} Volver a mis playlists</Link>
-      <h1 style={{ marginTop: '10px' }}>{playlistInfo?.name}</h1>
+      {/* Cabecera Tipo Spotify */}
+      <div style={{ display: 'flex', alignItems: 'end', gap: '20px', marginBottom: '30px' }}>
+         <div style={{ width: '200px', height: '200px', backgroundColor: '#333', display: 'flex', justifyContent: 'center', alignItems: 'center', boxShadow: '0 4px 60px rgba(0,0,0,0.5)' }}>
+            <span style={{ fontSize: '4rem' }}>🎵</span>
+         </div>
+         <div>
+             <p style={{ textTransform: 'uppercase', fontSize: '0.8rem', fontWeight: 'bold' }}>Playlist</p>
+             <h1 style={{ fontSize: '4rem', fontWeight: 'bold', margin: '10px 0' }}>{playlistInfo?.name}</h1>
+             <p style={{ color: '#b3b3b3' }}>{songs.length} canciones</p>
+         </div>
+      </div>
 
-      <div style={{ marginTop: '20px' }}>
+      {/* Lista de Canciones */}
+      <div style={{ backgroundColor: 'rgba(0,0,0,0.2)', padding: '20px' }}>
         {songs.length > 0 ? (
-          songs.map((song) => (
+          songs.map((song, index) => (
             <div
               key={song.id}
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '15px',
-                padding: '10px',
-                borderBottom: '1px solid #eee'
+                display: 'flex', alignItems: 'center', gap: '15px',
+                padding: '10px 20px', borderRadius: '4px',
+                borderBottom: '1px solid #282828',
+                transition: '0.2s',
+                cursor: 'default'
               }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#2a2a2a'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
             >
+              <span style={{ color: '#b3b3b3', width: '20px' }}>{index + 1}</span>
+              
               <img
-                src={song.cover_art_url || 'https://via.placeholder.com/60'}
+                src={song.cover_art_url || 'https://via.placeholder.com/40'}
                 alt={song.title}
-                style={{ width: '60px', height: '60px', objectFit: 'cover' }}
+                style={{ width: '40px', height: '40px', objectFit: 'cover' }}
               />
+              
               <div style={{ flex: 1 }}>
-                <strong>{song.title}</strong>
-                <span style={{ display: 'block', color: '#555' }}>{song.artist}</span>
+                <strong style={{ color: 'white', display: 'block' }}>{song.title}</strong>
+                <span style={{ color: '#b3b3b3', fontSize: '0.9rem' }}>{song.artist}</span>
               </div>
               
-              <button onClick={() => handlePlay(song)}>Reproducir</button>
+              <button onClick={() => handlePlay(song)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', marginRight: '15px' }}>
+                 <FaPlay color="white" />
+              </button>
               
-              <button 
-                onClick={() => handleRemoveFromPlaylist(song.id)}
-                style={{ color: 'red', border: '1px solid red', backgroundColor: 'white' }}
-              >
-                X
+              <button onClick={() => handleRemoveFromPlaylist(song.id)} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>
+                 <FaTrash color="#b3b3b3" />
               </button>
             </div>
           ))
         ) : (
-          // --- ¡AQUÍ ESTÁ LA CORRECCIÓN! ---
-          // (Antes decía </P>, ahora dice </Link>)
-          <p>Esta playlist está vacía. Ve al <Link href="/">Inicio</Link> para añadir canciones.</p>
+          <p style={{ color: '#b3b3b3', padding: '20px' }}>
+             Esta playlist está vacía. <Link href="/" style={{ color: 'white', textDecoration: 'underline' }}>Buscar canciones</Link>
+          </p>
         )}
       </div>
     </div>
