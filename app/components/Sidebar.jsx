@@ -8,8 +8,8 @@ import { FaHome, FaSearch, FaHeart, FaPlusSquare, FaUserShield, FaMusic, FaSignO
 import { BiLibrary } from "react-icons/bi";
 
 export default function Sidebar() {
-  const { user, token } = useSelector((state) => state.auth);
-  const { playlists } = useSelector((state) => state.music); // Leemos las playlists para mostrarlas en el menú
+  const { user } = useSelector((state) => state.auth);
+  const { playlists } = useSelector((state) => state.music); 
   const dispatch = useDispatch();
   const router = useRouter();
 
@@ -23,14 +23,21 @@ export default function Sidebar() {
       width: '240px',
       height: '100vh',
       backgroundColor: 'black',
-      padding: '24px',
       display: 'flex',
       flexDirection: 'column',
       gap: '20px',
       position: 'fixed',
       left: 0,
       top: 0,
-      zIndex: 10
+      zIndex: 10,
+      // --- AQUÍ ESTÁ EL ARREGLO ---
+      // Antes tenías: padding: '24px'
+      // Ahora lo separamos para dar mucho espacio abajo:
+      paddingTop: '24px',
+      paddingLeft: '24px',
+      paddingRight: '24px',
+      paddingBottom: '120px', // <-- ¡ESTO ES LA CLAVE! (90px del player + 30px de aire)
+      // ---------------------------
     },
     logo: {
       color: 'white',
@@ -92,6 +99,7 @@ export default function Sidebar() {
       </div>
 
       {/* Enlace Admin/Artista */}
+      {/* Ahora este enlace estará más arriba gracias al paddingBottom */}
       {user?.role === 'artista' && (
          <Link href="/upload-song" style={{...styles.link, color: '#1ed760', fontSize: '14px'}}>Subir Música</Link>
       )}
